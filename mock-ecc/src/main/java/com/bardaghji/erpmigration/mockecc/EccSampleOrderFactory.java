@@ -26,7 +26,7 @@ public class EccSampleOrderFactory {
         List<Map<String, Object>> items = new ArrayList<>(createLineCount(n));
         BigDecimal total = BigDecimal.ZERO;
 
-        for (int i = 0; i <= createLineCount(n); i++){
+        for (int i = 1; i <= createLineCount(n); i++){
             BigDecimal quantity = BigDecimal.valueOf(i+1);
             total = total.add(UNIT_PRICE.multiply(quantity));
 
@@ -40,7 +40,7 @@ public class EccSampleOrderFactory {
 
         Map<String, Object> order = new LinkedHashMap<>();
         order.put("VBELN", String.format("%010d", n));
-        order.put("KUNNR", String.format("%010d", createCustomerKUNNR(n)));
+        order.put("KUNNR", createCustomerKUNNR(n));
         order.put("AUDAT", createOrderDateAUDAT(n));
         order.put("NETWR", total.toPlainString());
         order.put("WAERK", "EUR");
