@@ -19,7 +19,7 @@ public class EccSalesOrderController {
     }
     @GetMapping("/sap/ecc/salesorders/{vbeln}")
     public ResponseEntity<Map<String, Object>> getSalesOrders (@PathVariable String vbeln) {
-        if (vbeln == null || !VBELN_PATTERN.matcher(vbeln).matches()) {
+        if (!VBELN_PATTERN.matcher(vbeln).matches()) {
             return ResponseEntity.badRequest().build();
         }
         String normalized = vbeln.replaceFirst("^0+", "");

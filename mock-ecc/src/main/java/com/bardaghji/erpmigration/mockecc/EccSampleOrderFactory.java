@@ -20,7 +20,7 @@ public class EccSampleOrderFactory {
 
     public Map<String, Object> create(long n){
         if (n < 0){
-            throw new IllegalArgumentException("Order must be >= O"+ n);
+            throw new IllegalArgumentException("Order must be >= 0"+ n);
         }
 
         List<Map<String, Object>> items = new ArrayList<>(createLineCount(n));
