@@ -1,22 +1,29 @@
 package com.bardaghji.erpmigration.mockecc;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.assertj.core.api.Assertions.assertThat;
-
+@Import(EccSampleOrderFactory.class)
 
 @WebMvcTest
 class MockEccApplicationTests {
     private final EccSampleOrderFactory eccSampleOrderFactory = new EccSampleOrderFactory();
+    @Autowired
+    MockMvc mockMvc;
     @Test
     void order4500123_hasOneLineAndStatusA() {
-        Map<String, Object> order = eccSampleOrderFactory.Create(4500123L);
+        Map<String, Object> order = eccSampleOrderFactory.create(4500123L);
 
         assertThat(order.get("VBELN")).isEqualTo("0004500123");
         assertThat(order.get("KUNNR")).isEqualTo("0000100123");
@@ -31,5 +38,31 @@ class MockEccApplicationTests {
                 .containsEntry("MATNR", "MAT-001")
                 .containsEntry("KWMENG", "2.000")
                 .containsEntry("VRKME", "EA");
+    }
+
+    @Test
+    void return404WhenNormalizedStartWith99 () throws Exception {
+        mockMvc.perform(get("/sap/ecc/salesorders/99000001")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/sap/ecc/salesorders/0099000001")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void return200WithNormalizedPayloadForNormalId () throws Exception {
+        mockMvc.perform(get("/sap/ecc/salesorders/4500123")).
+                andExpect(status().isOk()).
+                andExpect(jsonPath("$.VBELN").value("0004500123")).
+                andExpect(jsonPath("$.ITEMS").isArray());
+    }
+
+    @Test
+    void return400WithWrongPayload () throws Exception {
+        mockMvc.perform(get("/sap/ecc/salesorders/123abc")).
+                andExpect(status().isBadRequest());
+        mockMvc.perform(get("/sap/ecc/salesorders/+123")).
+                andExpect(status().isBadRequest());
+        mockMvc.perform(get("/sap/ecc/salesorders/1234567891234")).
+                andExpect(status().isBadRequest());
+        mockMvc.perform(get("/sap/ecc/salesorders/-5")).
+                andExpect(status().isBadRequest());
     }
 }

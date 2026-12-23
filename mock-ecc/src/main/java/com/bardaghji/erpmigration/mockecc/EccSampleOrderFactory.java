@@ -18,7 +18,7 @@ public class EccSampleOrderFactory {
     private static final BigDecimal UNIT_PRICE = new BigDecimal("25.00");
     private static final String[] STATUSES = {"A", "B", "C"};
 
-    public Map<String, Object> Create(Long n){
+    public Map<String, Object> create(long n){
         if (n < 0){
             throw new IllegalArgumentException("Order must be >= O"+ n);
         }
@@ -49,23 +49,23 @@ public class EccSampleOrderFactory {
         return order;
     }
 
-    private String createCustomerKUNNR (Long n){
+    private String createCustomerKUNNR (long n){
         return String.format("%010d", 100000 + (n % 1000));
     }
 
-    private String createOrderDateAUDAT (Long n){
+    private String createOrderDateAUDAT (long n){
         return BASE_DATE.plusDays(n % 28).format(DateTimeFormatter.BASIC_ISO_DATE);
     }
 
-    private String createStatusGBSTK (Long n){
+    private String createStatusGBSTK (long n){
         return STATUSES[(int) (n % 3)];
     }
 
-    private int createLineCount (Long n){
+    private int createLineCount (long n){
         return 1 + (int) (n % 3);
     }
 
-    private String createUnitVRKME (Long n){
+    private String createUnitVRKME (long n){
         return (n % 10 == 9) ? "CT" : "EA";
     }
 
