@@ -99,7 +99,7 @@ class MockEccApplicationTests {
     }
 
     @Test
-    void order4500129_hasThreeLineAndStatusA() {
+    void order4500129_hasOneLineAndStatusA() {
         Map<String, Object> order = eccSampleOrderFactory.create(4500129);
 
         assertThat(order.get("VBELN")).isEqualTo("0004500129");
