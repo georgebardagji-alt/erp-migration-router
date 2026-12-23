@@ -68,6 +68,58 @@ class MockEccApplicationTests {
     }
 
     @Test
+    void order4500125_hasThreeLineAndStatusC() {
+        Map<String, Object> order = eccSampleOrderFactory.create(4500125);
+
+        assertThat(order.get("VBELN")).isEqualTo("0004500125");
+        assertThat(order.get("KUNNR")).isEqualTo("0000100125");
+        assertThat(order.get("AUDAT")).isEqualTo("20260922");
+        assertThat(order.get("GBSTK")).isEqualTo("C");
+        assertThat(order.get("NETWR")).isEqualTo("225.00");
+
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> items = (List<Map<String, Object>>) order.get("ITEMS");
+        assertThat(items).hasSize(3);
+        assertThat(items.get(0))
+                .containsEntry("POSNR", "000010")
+                .containsEntry("MATNR", "MAT-001")
+                .containsEntry("KWMENG", "2.000")
+                .containsEntry("VRKME", "EA");
+        assertThat(items.get(1))
+                .containsEntry("POSNR", "000020")
+                .containsEntry("MATNR", "MAT-002")
+                .containsEntry("KWMENG", "3.000")
+                .containsEntry("VRKME", "EA");
+        assertThat(items.get(2))
+                .containsEntry("POSNR", "000030")
+                .containsEntry("MATNR", "MAT-003")
+                .containsEntry("KWMENG", "4.000")
+                .containsEntry("VRKME", "EA");
+
+    }
+
+    @Test
+    void order4500129_hasThreeLineAndStatusA() {
+        Map<String, Object> order = eccSampleOrderFactory.create(4500129);
+
+        assertThat(order.get("VBELN")).isEqualTo("0004500129");
+        assertThat(order.get("KUNNR")).isEqualTo("0000100129");
+        assertThat(order.get("AUDAT")).isEqualTo("20260926");
+        assertThat(order.get("GBSTK")).isEqualTo("A");
+        assertThat(order.get("NETWR")).isEqualTo("50.00");
+
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> items = (List<Map<String, Object>>) order.get("ITEMS");
+        assertThat(items).hasSize(1);
+        assertThat(items.get(0))
+                .containsEntry("POSNR", "000010")
+                .containsEntry("MATNR", "MAT-001")
+                .containsEntry("KWMENG", "2.000")
+                .containsEntry("VRKME", "CT");
+
+    }
+
+    @Test
     void return404WhenNormalizedStartWith99 () throws Exception {
         mockMvc.perform(get("/sap/ecc/salesorders/99000001")).andExpect(status().isNotFound());
         mockMvc.perform(get("/sap/ecc/salesorders/0099000001")).andExpect(status().isNotFound());
