@@ -10,12 +10,13 @@ ARG MODULE
 RUN mvn -B -q -pl ${MODULE} -am package -DskipTests
 
 FROM eclipse-temurin:25-jre
+# curl is not in the base image; the Compose health checks need it.
+# Placed before ARG MODULE so this layer is built once and cached for every service.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends curl \
+ && rm -rf /var/lib/apt/lists/*
 ARG MODULE
 WORKDIR /app
-# curl is needed by the Compose health checks; check first with:
-#   docker run --rm eclipse-temurin:25-jre sh -c "command -v curl"
-# and uncomment the next line only if nothing is printed
-# RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
 COPY --from=build /src/${MODULE}/target/*.jar app.jar
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]
