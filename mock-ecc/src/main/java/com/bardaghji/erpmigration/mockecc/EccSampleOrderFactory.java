@@ -1,15 +1,12 @@
 package com.bardaghji.erpmigration.mockecc;
 
-import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+
 @Component
 public class EccSampleOrderFactory {
     // This class will create Order samples based on a Long variable, it will construct a LinkedHashMap object.
@@ -20,7 +17,7 @@ public class EccSampleOrderFactory {
 
     public Map<String, Object> create(long n){
         if (n < 0){
-            throw new IllegalArgumentException("Order must be >= 0"+ n);
+            throw new IllegalArgumentException("order id must be >= 0: "+ n);
         }
 
         List<Map<String, Object>> items = new ArrayList<>(createLineCount(n));
@@ -31,15 +28,15 @@ public class EccSampleOrderFactory {
             total = total.add(UNIT_PRICE.multiply(quantity));
 
             Map<String, Object> item = new LinkedHashMap<>();
-            item.put("POSNR", String.format("%06d", 10 * i));
-            item.put("MATNR", "MAT-" + String.format("%03d", i));
+            item.put("POSNR", String.format(Locale.ROOT, "%06d", 10 * i));
+            item.put("MATNR", "MAT-" + String.format(Locale.ROOT,"%03d", i));
             item.put("KWMENG", quantity.setScale(3).toPlainString());
             item.put("VRKME", createUnitVRKME(n));
             items.add(item);
         }
 
         Map<String, Object> order = new LinkedHashMap<>();
-        order.put("VBELN", String.format("%010d", n));
+        order.put("VBELN", String.format(Locale.ROOT,"%010d", n));
         order.put("KUNNR", createCustomerKUNNR(n));
         order.put("AUDAT", createOrderDateAUDAT(n));
         order.put("NETWR", total.toPlainString());
@@ -50,7 +47,7 @@ public class EccSampleOrderFactory {
     }
 
     private String createCustomerKUNNR (long n){
-        return String.format("%010d", 100000 + (n % 1000));
+        return String.format(Locale.ROOT,"%010d", 100000 + (n % 1000));
     }
 
     private String createOrderDateAUDAT (long n){
