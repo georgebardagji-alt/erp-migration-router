@@ -1,6 +1,8 @@
 package com.bardaghji.erpmigration.mocks4;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import java.util.List;
@@ -27,6 +29,9 @@ class MockS4ApplicationTests {
     private final S4SampleOrderFactory s4SampleOrderFactory = new S4SampleOrderFactory();
     @Autowired
     MockMvc mockMvc;
+    private static final String BASE_PATH =
+            "/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder('{id}')";
+
     @Test
     void contextLoads() {
     }
@@ -78,5 +83,42 @@ class MockS4ApplicationTests {
                 .andExpect(jsonPath("$.d.SalesOrderDate").value("/Date(1789862400000)/"))
                 .andExpect(jsonPath("$.d.to_Item.results.length()").value(1))
                 .andExpect(jsonPath("$.d.to_Item.results[0].RequestedQuantity").value("2"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"99000001", "0099000001"})
+    void returns404ForIdsStartingWith99IncludingLeadingZeros(String id) throws Exception {
+        mockMvc.perform(get(BASE_PATH, id))
+                .andExpect(status().isNotFound());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"abc", "12345678901", "-5", "+123"})
+    void returns400ForUnsupportedPayload(String id) throws Exception {
+        mockMvc.perform(get(BASE_PATH, id))
+                .andExpect(status().isBadRequest());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"%274500123%"})
+    void returns200ForDifferentEncoding(String id) throws Exception {
+        mockMvc.perform(get(BASE_PATH, id))
+                .andExpect(status().isOk());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"4500127"})
+    void returnsExpectedTotalAmount12500(String id) throws Exception {
+        mockMvc.perform(get(BASE_PATH, id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.d.TotalNetAmount").value(125.00));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"4500127"})
+    void returnsTotalPlusPoint1(String id) throws Exception {
+        mockMvc.perform(get(BASE_PATH, id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.d.TotalNetAmount").value(125.01));
     }
 }
