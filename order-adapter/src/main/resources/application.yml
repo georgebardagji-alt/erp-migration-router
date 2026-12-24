@@ -2,6 +2,14 @@ spring:
   application:
     name: order-adapter
 
+adapter:
+  erp-system: ECC
+
+erp:
+  ecc: { base-url: http://mock-ecc:8080 }
+  s4:  { base-url: http://mock-s4:8080 }
+  timeouts: { connect: 1s, read: 2s }
+
 server:
   port: 8080   # every service listens on 8080 inside its container
 
