@@ -19,11 +19,14 @@ import java.util.regex.Pattern;
 @RestController
 public class S4SalesOrderController {
     private final S4SampleOrderFactory s4SampleOrderFactory;
+    private final ScenarioProperties scenarios;
+
     private static final Pattern VBELN_PATTERN = Pattern.compile("[0-9]{1,10}");
     private static final String ENTITY_PATH = "/sap/opu/odata/sap/API_SALES_ORDER_SRV/A_SalesOrder";
 
-    public S4SalesOrderController(S4SampleOrderFactory s4SampleOrderFactory){
+    public S4SalesOrderController(S4SampleOrderFactory s4SampleOrderFactory, ScenarioProperties scenarios){
         this.s4SampleOrderFactory = s4SampleOrderFactory;
+        this.scenarios = scenarios;
     }
     @GetMapping(ENTITY_PATH + "('{id}')")
     public ResponseEntity<Map<String, Object>> getS4SalesOrder(@PathVariable String id, @RequestParam(name = "$expand", required = false) String expand){
@@ -34,6 +37,20 @@ public class S4SalesOrderController {
         if (normalized.startsWith("99")) {
             return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.ok(s4SampleOrderFactory.create(Long.parseLong(id)));
+        if (expand != null && !expand.equals("to_Item")) {
+            return ResponseEntity.badRequest().build();
+        }
+        Map<String, Object> response = s4SampleOrderFactory.create(Long.parseLong(id), scenarios.enabled());
+        if (expand == null) {
+            deferItems(response, id);
+        }
+        return ResponseEntity.ok(response);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void deferItems(Map<String, Object> response, String id) {
+        Map<String, Object> d = (Map<String, Object>) response.get("d");
+        d.put("to_Item", Map.of("__deferred",
+                Map.of("uri", ENTITY_PATH + "('" + id + "')/to_Item")));
     }
 }

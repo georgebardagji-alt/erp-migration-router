@@ -17,7 +17,7 @@ public class S4SampleOrderFactory {
     private static final BigDecimal UNIT_PRICE = new BigDecimal("25.00");
     private static final String[] STATUSES = {"A", "B", "C"};
 
-    public Map<String, Object> create(long n){
+    public Map<String, Object> create(long n, boolean scenariosEnabled){
         if (n < 0){
             throw new IllegalArgumentException("Order must be >= 0"+ n);
         }
@@ -35,6 +35,12 @@ public class S4SampleOrderFactory {
             item.put("RequestedQuantity", quantity.toPlainString());
             item.put("RequestedQuantityUnit", createUnitVRKME(n));
             items.add(item);
+        }
+        DiscrepancyScenario scenario = DiscrepancyScenario.forOrderId(n, createLineCount(n), scenariosEnabled);
+        switch (scenario) {
+            case WRONG_TOTAL -> total = total.add(new BigDecimal("0.01"));
+            case MISSING_LINE -> items.removeLast();   // total intentionally unchanged
+            case NONE -> { }
         }
 
         Map<String, Object> resultsWrapper = new LinkedHashMap<>();
