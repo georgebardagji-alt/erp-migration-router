@@ -1,20 +1,19 @@
 package com.bardaghji.erpmigration.adapter.domain;
 
+import com.bardaghji.erpmigration.contract.CallMode;
 import com.bardaghji.erpmigration.contract.ErpSystem;
+import com.bardaghji.erpmigration.contract.MigrationPhase;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import static org.assertj.core.api.AssertionsForClassTypes.assertThatCode;
-import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
+import static org.assertj.core.api.AssertionsForClassTypes.*;
 
 public class RequestContextTest {
     private static final String VALID_ID =  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa01";
 
-    @Test
-    void contextLoads() {
-    }
     //TEST 1 ECC, LEGACY, PRIMARY, DE01, 4500123
     @Test
     void rejectsShadowModeOnEcc() {
@@ -30,7 +29,7 @@ public class RequestContextTest {
     }
     //TEST 3 client ID null
     @Test
-    void acceptsClientIdNulll() {
+    void acceptsClientIdNull() {
         assertThatCode(() -> RequestContext.from(VALID_ID, "SHADOW", "SHADOW", null, "BE01", "4500123", ErpSystem.S4))
                 .doesNotThrowAnyException();
     }
@@ -49,36 +48,44 @@ public class RequestContextTest {
     //TEST 5 warehouse: be01, BE1
     @ParameterizedTest
     @ValueSource(strings = {
-            "be01",    // 31 characters
-            "BE1"    // uppercase
+            "be01",
+            "BE1"
     })
-    void rejectsSmallCaseWarehouseNumber(String invalidWarehous) {
-        assertThatThrownBy(() -> RequestContext.from(VALID_ID, "SHADOW", "SHADOW", null, invalidWarehous, "4500123", ErpSystem.ECC))
+    void rejectsSmallCaseWarehouseNumber(String smallCaseWarehouse) {
+        assertThatThrownBy(() -> RequestContext.from(VALID_ID, "LEGACY", "LEGACY", null, smallCaseWarehouse, "4500123", ErpSystem.ECC))
                 .isInstanceOf(InvalidRequestContextException.class)
                 .hasMessageContaining("Warehouse code must");
     }
     //TEST 6 order ID: ABC, 11 digits
     @ParameterizedTest
     @ValueSource(strings = {
-            "ABC",    // characters
-            "12345654321"    // 11 digits
+            "ABC",
+            "12345654321"
     })
     void rejectsWrongOrderIdFormat(String wrongId) {
-        assertThatThrownBy(() -> RequestContext.from(VALID_ID, "SHADOW", "SHADOW", null, "FR10", wrongId, ErpSystem.ECC))
+        assertThatThrownBy(() -> RequestContext.from(VALID_ID, "LEGACY", "LEGACY", null, "FR10", wrongId, ErpSystem.ECC))
                 .isInstanceOf(InvalidRequestContextException.class)
                 .hasMessageContaining("Order ID must be 1");
     }
     //TEST 7 phase: null, FOO
-    @Test
-    void acceptsPhaseNull() {
-        assertThatThrownBy(() -> RequestContext.from(VALID_ID, null, "SHADOW", null, "BE01", "4500123", ErpSystem.S4))
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {
+            "FOO"
+    })
+    void acceptsPhaseNull(String phase) {
+        assertThatThrownBy(() -> RequestContext.from(VALID_ID, phase, "SHADOW", null, "BE01", "4500123", ErpSystem.S4))
                 .isInstanceOf(InvalidRequestContextException.class)
                 .hasMessageContaining("X-Migration-Phase");
     }
     //TEST 8 mode: null, FOO
-    @Test
-    void acceptsModeNull() {
-        assertThatThrownBy(() -> RequestContext.from(VALID_ID, "SHADOW", null, "SHADOW", "BE01", "4500123", ErpSystem.S4))
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {
+            "FOO"
+    })
+    void acceptsModeNull(String mode) {
+        assertThatThrownBy(() -> RequestContext.from(VALID_ID, "SHADOW", mode, null, "BE01", "4500123", ErpSystem.S4))
                 .isInstanceOf(InvalidRequestContextException.class)
                 .hasMessageContaining("X-Call-Mode");
     }
@@ -95,5 +102,17 @@ public class RequestContextTest {
         assertThatThrownBy(() -> RequestContext.from(VALID_ID, "LEGACY", "SHADOW", null, "BE01", "4500123", ErpSystem.S4))
                 .isInstanceOf(InvalidRequestContextException.class)
                 .hasMessageContaining("SHADOW mode requires the SHADOW migration phase");
+    }
+    // TEST11 ECC Legacy Primary mode
+    @Test
+    void buildsContextForLegacyPrimaryCallOnEcc() {
+        RequestContext ctx = RequestContext.from(VALID_ID, "LEGACY", "PRIMARY", "wms-client", "DE01", "4500123", ErpSystem.ECC);
+
+        assertThat(ctx.correlationId()).isEqualTo(VALID_ID);
+        assertThat(ctx.warehouseCode()).isEqualTo("DE01");
+        assertThat(ctx.orderId()).isEqualTo("4500123");
+        assertThat(ctx.phase()).isEqualTo(MigrationPhase.LEGACY);
+        assertThat(ctx.mode()).isEqualTo(CallMode.PRIMARY);
+        assertThat(ctx.clientId()).isEqualTo("wms-client");
     }
 }
