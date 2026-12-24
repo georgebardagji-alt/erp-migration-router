@@ -30,3 +30,9 @@ Requires JDK 25 and Maven 3.9+ (or the Maven Wrapper).
 - [Architecture](docs/01-architecture.md)
 - [Database schema](docs/02-database-schema.md)
 - [UML class design](docs/03-uml-class-design.md)
+
+## Known simplifications
+
+- `recon_app` has `SELECT` on `integration.*` instead of only `integration.erp_call`:
+  the init script runs before Flyway creates the table, and MySQL refuses a grant
+  on a table that does not exist. Access is still read-only.
