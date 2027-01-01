@@ -1,0 +1,58 @@
+{
+  "realm": "erp-migration",
+  "enabled": true,
+  "accessTokenLifespan": 300,
+  "clientScopes": [
+    {
+      "name": "orders.read",
+      "protocol": "openid-connect",
+      "attributes": { "include.in.token.scope": "true" }
+    },
+    {
+      "name": "reconciliation.read",
+      "protocol": "openid-connect",
+      "attributes": { "include.in.token.scope": "true" }
+    },
+    {
+      "name": "erp-migration-api-audience",
+      "protocol": "openid-connect",
+      "attributes": { "include.in.token.scope": "false" },
+      "protocolMappers": [
+        {
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "erp-migration-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "wms-client",
+      "description": "The WMS: reads orders",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "${WMS_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "defaultClientScopes": ["orders.read", "erp-migration-api-audience"]
+    },
+    {
+      "clientId": "ops-client",
+      "description": "The migration team: reads reconciliation results, not orders",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "${OPS_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "defaultClientScopes": ["reconciliation.read", "erp-migration-api-audience"]
+    }
+  ]
+}

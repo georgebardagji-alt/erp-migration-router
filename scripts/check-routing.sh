@@ -5,6 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 BASE=https://localhost:8443/api/v1/warehouses
+TOKEN=$(scripts/get-token.sh wms-client)
 FAILED=0
 
 query() {
@@ -17,7 +18,7 @@ check() {
   local last status calls
   last=$(query "SELECT COALESCE(MAX(id), 0) FROM erp_call")
   # -k: local development certificate
-  status=$(curl -sk -o /dev/null -w '%{http_code}' "$BASE/$1/orders/4500123")
+  status=$(curl -sk -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOKEN" "$BASE/$1/orders/4500123")
   sleep 1   # calls are recorded in the background
   calls=$(query "SELECT GROUP_CONCAT(CONCAT(erp_system, '-', call_mode) ORDER BY erp_system SEPARATOR ' + ')
                  FROM erp_call WHERE id > $last AND warehouse_code = '$1'
@@ -34,7 +35,7 @@ check DE01 "ECC-PRIMARY"
 check BE01 "ECC-PRIMARY + S4-SHADOW"
 check FR01 "S4-PRIMARY"
 
-status=$(curl -sk -o /dev/null -w '%{http_code}' "$BASE/BE01/orders/ABC")
+status=$(curl -sk -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOKEN" "$BASE/BE01/orders/ABC")
 if [[ $status == 404 ]]; then echo "OK    invalid order ID refused by nginx"; else echo "FAIL  invalid order ID: $status"; FAILED=1; fi
 
 exit $FAILED

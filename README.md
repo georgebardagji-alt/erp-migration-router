@@ -35,12 +35,25 @@ mkdir -p gateway/certs
 mkcert -cert-file gateway/certs/localhost.pem -key-file gateway/certs/localhost-key.pem localhost 127.0.0.1
 
 docker compose up --build -d
+./scripts/check-auth.sh                    # which tokens the gateway accepts and refuses
 ./scripts/check-routing.sh                 # one order per migration phase
 ./scripts/cutover.sh BE01 CUTOVER          # move a warehouse to S/4; SHADOW rolls it back
 ```
 
 Orders are served on `https://localhost:8443/api/v1/warehouses/{warehouse}/orders/{orderId}`. The phase of each
 warehouse is one line in `gateway/conf/migration-waves.conf`.
+
+Every call needs an access token from Keycloak (OAuth 2.0 client credentials):
+
+```bash
+TOKEN=$(./scripts/get-token.sh wms-client)
+curl -k https://localhost:8443/api/v1/warehouses/BE01/orders/4500123 -H "Authorization: Bearer $TOKEN"
+```
+
+| Client | Scope | Can read |
+|---|---|---|
+| `wms-client` | `orders.read` | Orders |
+| `ops-client` | `reconciliation.read` | Reconciliation results |
 
 ## Design documents
 

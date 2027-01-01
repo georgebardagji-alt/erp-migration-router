@@ -39,7 +39,37 @@ services:
       test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
       interval: 5s
       retries: 20
-  # The only published port. Certificates: see README.
+  # Development mode (HTTP, embedded database): enough for a demo, not for production.
+  # KC_HOSTNAME fixes the issuer written in the tokens, whichever network the request comes from.
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+      WMS_CLIENT_SECRET: ${WMS_CLIENT_SECRET}
+      OPS_CLIENT_SECRET: ${OPS_CLIENT_SECRET}
+    ports: ["127.0.0.1:8180:8080"]
+    volumes:
+      - ./keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro
+    healthcheck:
+      # The image has no curl. Health is served on the management port 9000.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && read -r status <&3 && [[ $$status == *200* ]]"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  auth-validator:
+    build: { context: ., args: { MODULE: auth-validator } }
+    depends_on:
+      keycloak: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 5s
+      retries: 20
+  # Orders are only reachable through this port. Certificates: see README.
   nginx-gateway:
     image: nginx:1.30-alpine
     ports: ["8443:8443"]
@@ -50,6 +80,7 @@ services:
     depends_on:
       adapter-ecc: { condition: service_healthy }
       adapter-s4: { condition: service_healthy }
+      auth-validator: { condition: service_healthy }
   mysql:
     image: mysql:8.4
     environment:

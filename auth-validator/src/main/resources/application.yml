@@ -1,6 +1,15 @@
 spring:
   application:
     name: auth-validator
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Keycloak has two addresses. Keys are fetched on the Docker network; clients get their tokens on
+          # localhost:8180, so that is the issuer written in the tokens.
+          jwk-set-uri: http://keycloak:8080/realms/erp-migration/protocol/openid-connect/certs
+          issuer-uri: http://localhost:8180/realms/erp-migration
+          audiences: erp-migration-api
 
 server:
   port: 8080   # every service listens on 8080 inside its container
