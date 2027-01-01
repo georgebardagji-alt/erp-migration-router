@@ -1,0 +1,25 @@
+#!/bin/bash
+set -euo pipefail
+
+: "${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD}"
+: "${ADAPTER_DB_PASSWORD:?Set ADAPTER_DB_PASSWORD}"
+: "${RECON_DB_PASSWORD:?Set RECON_DB_PASSWORD}"
+
+mysql -uroot -p"${MYSQL_ROOT_PASSWORD}" <<SQL
+CREATE DATABASE IF NOT EXISTS integration
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_0900_ai_ci;
+
+CREATE DATABASE IF NOT EXISTS reconciliation
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_0900_ai_ci;
+
+CREATE USER IF NOT EXISTS 'adapter_app'@'%' IDENTIFIED BY '${ADAPTER_DB_PASSWORD}';
+GRANT ALL PRIVILEGES ON integration.* TO 'adapter_app'@'%';
+
+CREATE USER IF NOT EXISTS 'recon_app'@'%' IDENTIFIED BY '${RECON_DB_PASSWORD}';
+GRANT ALL PRIVILEGES ON reconciliation.* TO 'recon_app'@'%';
+GRANT SELECT ON integration.* TO 'recon_app'@'%';
+
+FLUSH PRIVILEGES;
+SQL
