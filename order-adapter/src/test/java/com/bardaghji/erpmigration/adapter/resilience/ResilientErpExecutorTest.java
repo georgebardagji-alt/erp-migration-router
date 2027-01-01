@@ -52,6 +52,18 @@ class ResilientErpExecutorTest {
     }
 
     @Test
+    void shadowFailures_doNotStopWarehousesLiveOnS4() {
+        callTimes(20, ErpSystem.S4, CallMode.SHADOW, erpDown);
+
+        // Without this check, the test would also pass if no breaker had opened at all
+        assertThatThrownBy(() -> executor.execute(ErpSystem.S4, CallMode.SHADOW, () -> "order"))
+                .isInstanceOf(ErpUnavailableException.class)
+                .hasMessageContaining("s4-shadow is open");
+
+        assertThat(executor.execute(ErpSystem.S4, CallMode.PRIMARY, () -> "order")).isEqualTo("order");
+    }
+
+    @Test
     void refusesThe11thShadowCallInProgress() {
         // Each call starts the next one before it ends, so they are all in progress together
         assertThatThrownBy(() -> nestedShadowCalls(11)).isInstanceOf(ShadowRejectedException.class);
