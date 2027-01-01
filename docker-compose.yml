@@ -13,6 +13,16 @@ services:
       test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
       interval: 5s
       retries: 20
+  adapter-ecc:
+    build: { context: ., args: { MODULE: order-adapter } }
+    environment:
+      ADAPTER_ERP_SYSTEM: ECC
+    depends_on:
+      mock-ecc: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 5s
+      retries: 20
   mysql:
     image: mysql:8.4
     environment:

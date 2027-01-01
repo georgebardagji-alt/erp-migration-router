@@ -1,0 +1,11 @@
+{
+  "VBELN": "0004500123",
+  "KUNNR": "0000100123",
+  "AUDAT": "20260920",
+  "NETWR": "50.00",
+  "WAERK": "EUR",
+  "GBSTK": "A",
+  "ITEMS": [
+    { "POSNR": "000010", "MATNR": "MAT-001", "KWMENG": "2.000", "VRKME": "EA" }
+  ]
+}
