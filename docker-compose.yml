@@ -39,6 +39,17 @@ services:
       test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
       interval: 5s
       retries: 20
+  # The only published port. Certificates: see README.
+  nginx-gateway:
+    image: nginx:1.30-alpine
+    ports: ["8443:8443"]
+    volumes:
+      # The whole folder, not single files: an editor that replaces a file would break a single-file mount
+      - ./gateway/conf:/etc/nginx/conf.d:ro
+      - ./gateway/certs:/etc/nginx/certs:ro
+    depends_on:
+      adapter-ecc: { condition: service_healthy }
+      adapter-s4: { condition: service_healthy }
   mysql:
     image: mysql:8.4
     environment:

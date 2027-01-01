@@ -26,6 +26,22 @@ real MySQL with Testcontainers.
 ./mvnw -pl order-adapter -am package   # one module and the modules it depends on
 ```
 
+## Run
+
+```bash
+cp .env.example .env          # then set your own passwords
+mkcert -install
+mkdir -p gateway/certs
+mkcert -cert-file gateway/certs/localhost.pem -key-file gateway/certs/localhost-key.pem localhost 127.0.0.1
+
+docker compose up --build -d
+./scripts/check-routing.sh                 # one order per migration phase
+./scripts/cutover.sh BE01 CUTOVER          # move a warehouse to S/4; SHADOW rolls it back
+```
+
+Orders are served on `https://localhost:8443/api/v1/warehouses/{warehouse}/orders/{orderId}`. The phase of each
+warehouse is one line in `gateway/conf/migration-waves.conf`.
+
 ## Design documents
 
 - [Architecture](docs/01-architecture.md)
