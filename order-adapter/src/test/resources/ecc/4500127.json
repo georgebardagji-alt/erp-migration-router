@@ -1,0 +1,22 @@
+{
+  "VBELN": "0004500127",
+  "KUNNR": "0000100127",
+  "AUDAT": "20260924",
+  "NETWR": "125.00",
+  "WAERK": "EUR",
+  "GBSTK": "B",
+  "ITEMS": [
+    {
+      "POSNR": "000010",
+      "MATNR": "MAT-001",
+      "KWMENG": "2.000",
+      "VRKME": "EA"
+    },
+    {
+      "POSNR": "000020",
+      "MATNR": "MAT-002",
+      "KWMENG": "3.000",
+      "VRKME": "EA"
+    }
+  ]
+}

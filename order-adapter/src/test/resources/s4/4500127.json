@@ -1,0 +1,26 @@
+{
+  "d": {
+    "SalesOrder": "4500127",
+    "SoldToParty": "100127",
+    "SalesOrderDate": "/Date(1790208000000)/",
+    "TotalNetAmount": "125.01",
+    "TransactionCurrency": "EUR",
+    "OverallSDProcessStatus": "B",
+    "to_Item": {
+      "results": [
+        {
+          "SalesOrderItem": "10",
+          "Material": "MAT-001",
+          "RequestedQuantity": "2",
+          "RequestedQuantityUnit": "ST"
+        },
+        {
+          "SalesOrderItem": "20",
+          "Material": "MAT-002",
+          "RequestedQuantity": "3",
+          "RequestedQuantityUnit": "ST"
+        }
+      ]
+    }
+  }
+}

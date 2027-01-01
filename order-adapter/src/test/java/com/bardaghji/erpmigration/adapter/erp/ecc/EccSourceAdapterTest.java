@@ -2,6 +2,7 @@ package com.bardaghji.erpmigration.adapter.erp.ecc;
 
 import com.bardaghji.erpmigration.adapter.domain.ErpFetchResult;
 import com.bardaghji.erpmigration.adapter.domain.UnmappableOrderException;
+import com.bardaghji.erpmigration.adapter.mapping.UomTestData;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullSource;
@@ -21,7 +22,8 @@ import static org.mockito.Mockito.when;
 class EccSourceAdapterTest {
 
     private final EccClient client = mock(EccClient.class);
-    private final EccSourceAdapter adapter = new EccSourceAdapter(client, new EccOrderMapper(), JsonMapper.builder().build());
+    private final EccSourceAdapter adapter =
+            new EccSourceAdapter(client, new EccOrderMapper(UomTestData.units()), JsonMapper.builder().build());
 
     @Test
     void returnsTheCanonicalOrderAndTheRawPayload() throws IOException {

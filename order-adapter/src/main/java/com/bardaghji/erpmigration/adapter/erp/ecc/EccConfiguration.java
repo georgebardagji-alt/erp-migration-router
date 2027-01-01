@@ -1,14 +1,12 @@
 package com.bardaghji.erpmigration.adapter.erp.ecc;
 
 import com.bardaghji.erpmigration.adapter.config.ErpProperties;
+import com.bardaghji.erpmigration.adapter.erp.ErpRestClients;
+import com.bardaghji.erpmigration.adapter.mapping.UomMappingService;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
-import org.springframework.web.client.RestClient;
 import tools.jackson.databind.json.JsonMapper;
-
-import java.net.http.HttpClient;
 
 /** All ECC beans. None of them exists when the container runs with adapter.erp-system=S4. */
 @Configuration
@@ -17,20 +15,11 @@ class EccConfiguration {
 
     @Bean
     EccClient eccClient(ErpProperties properties) {
-        HttpClient httpClient = HttpClient.newBuilder()
-                .connectTimeout(properties.timeouts().connect())
-                .build();
-        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
-        requestFactory.setReadTimeout(properties.timeouts().read());
-
-        return new EccClient(RestClient.builder()
-                .baseUrl(properties.ecc().baseUrl())
-                .requestFactory(requestFactory)
-                .build());
+        return new EccClient(ErpRestClients.create(properties.ecc().baseUrl(), properties.timeouts()));
     }
 
     @Bean
-    EccSourceAdapter eccSourceAdapter(EccClient client, JsonMapper jsonMapper) {
-        return new EccSourceAdapter(client, new EccOrderMapper(), jsonMapper);
+    EccSourceAdapter eccSourceAdapter(EccClient client, UomMappingService uomMappingService, JsonMapper jsonMapper) {
+        return new EccSourceAdapter(client, new EccOrderMapper(uomMappingService), jsonMapper);
     }
 }

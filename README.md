@@ -18,7 +18,8 @@ each cutover.
 
 ## Build
 
-Requires JDK 25 and Maven 3.9+ (or the Maven Wrapper).
+Requires JDK 25, Maven 3.9+ (or the Maven Wrapper) and a running Docker: the `order-adapter` tests start a
+real MySQL with Testcontainers.
 
 ```bash
 ./mvnw clean package          # builds all modules

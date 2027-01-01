@@ -2,23 +2,27 @@ package com.bardaghji.erpmigration.adapter.erp.ecc;
 
 import com.bardaghji.erpmigration.adapter.domain.UnmappableOrderException;
 import com.bardaghji.erpmigration.adapter.mapping.SapFormats;
+import com.bardaghji.erpmigration.adapter.mapping.UomMappingService;
 import com.bardaghji.erpmigration.canonical.CanonicalOrder;
 import com.bardaghji.erpmigration.canonical.CanonicalOrderItem;
 import com.bardaghji.erpmigration.canonical.OrderStatus;
+import com.bardaghji.erpmigration.contract.ErpSystem;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 
-/** Translates ECC vocabulary to the canonical model. Pure function: no I/O. */
-class EccOrderMapper {
+/** Translates ECC vocabulary to the canonical model. The only lookup is the cached units table. */
+public class EccOrderMapper {
 
-    // Temporary: replaced by the uom_mapping table in P5
-    private static final Map<String, String> UNITS = Map.of("EA", "EA", "CT", "CT", "PAL", "PAL");
+    private final UomMappingService units;
 
-    CanonicalOrder toCanonical(EccSalesOrder source) {
+    public EccOrderMapper(UomMappingService units) {
+        this.units = units;
+    }
+
+    public CanonicalOrder toCanonical(EccSalesOrder source) {
         String orderId = SapFormats.stripLeadingZeros("VBELN", source.vbeln());
         String customerId = SapFormats.stripLeadingZeros("KUNNR", source.kunnr());
         LocalDate orderDate = SapFormats.parseSapDate("AUDAT", source.audat());
@@ -45,7 +49,7 @@ class EccOrderMapper {
         int lineNumber = SapFormats.parseLineNumber("POSNR", item.posnr());
         String sku = SapFormats.required("MATNR", item.matnr());
         BigDecimal quantity = SapFormats.parseDecimal("KWMENG", item.kwmeng());
-        String unit = mapUnit(item.vrkme());
+        String unit = units.toCanonical(ErpSystem.ECC, "VRKME", item.vrkme());
 
         try {
             return new CanonicalOrderItem(lineNumber, sku, quantity, unit);
@@ -61,13 +65,5 @@ class EccOrderMapper {
             case "C" -> OrderStatus.COMPLETED;
             default -> throw UnmappableOrderException.forField("GBSTK", gbstk, null);
         };
-    }
-
-    private String mapUnit(String vrkme) {
-        String unit = UNITS.get(SapFormats.required("VRKME", vrkme));
-        if (unit == null) {
-            throw UnmappableOrderException.forField("VRKME", vrkme, null);
-        }
-        return unit;
     }
 }

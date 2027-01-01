@@ -1,6 +1,15 @@
 spring:
   application:
     name: order-adapter
+  datasource:
+    url: jdbc:mysql://mysql:3306/integration?connectionTimeZone=UTC
+    username: adapter_app          # password: SPRING_DATASOURCE_PASSWORD, set in docker-compose.yml
+    hikari:
+      connection-timeout: 2000     # ms; the default of 30 s is far too long for an order read
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate           # Flyway creates the tables, Hibernate only checks them
 
 adapter:
   erp-system: ECC

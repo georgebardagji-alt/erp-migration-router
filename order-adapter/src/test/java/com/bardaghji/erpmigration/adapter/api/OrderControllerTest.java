@@ -19,10 +19,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.QueryTimeoutException;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.CannotCreateTransactionException;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -108,6 +110,23 @@ class OrderControllerTest {
                 .andExpect(status().is(status))
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.type").value("https://erp-migration.local/problems/" + type))
+                .andExpect(jsonPath("$.correlationId").value(CORRELATION_ID));
+    }
+
+    static Stream<RuntimeException> databaseFailures() {
+        return Stream.of(
+                new CannotCreateTransactionException("Could not open JPA EntityManager"),   // no connection
+                new QueryTimeoutException("query timed out"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("databaseFailures")
+    void returns503_whenTheUnitsTableCannotBeRead(RuntimeException failure) throws Exception {
+        when(service.handle(any())).thenThrow(failure);
+
+        mvc.perform(orderRequest("PRIMARY"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.type").value("https://erp-migration.local/problems/database-unavailable"))
                 .andExpect(jsonPath("$.correlationId").value(CORRELATION_ID));
     }
 

@@ -17,8 +17,24 @@ services:
     build: { context: ., args: { MODULE: order-adapter } }
     environment:
       ADAPTER_ERP_SYSTEM: ECC
+      SPRING_DATASOURCE_PASSWORD: ${ADAPTER_DB_PASSWORD}
     depends_on:
       mock-ecc: { condition: service_healthy }
+      mysql: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 5s
+      retries: 20
+  # Same image as adapter-ecc. Only adapter-ecc runs Flyway: one migrator per schema.
+  adapter-s4:
+    build: { context: ., args: { MODULE: order-adapter } }
+    environment:
+      ADAPTER_ERP_SYSTEM: S4
+      SPRING_DATASOURCE_PASSWORD: ${ADAPTER_DB_PASSWORD}
+      SPRING_FLYWAY_ENABLED: "false"
+    depends_on:
+      mock-s4: { condition: service_healthy }
+      adapter-ecc: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
       interval: 5s

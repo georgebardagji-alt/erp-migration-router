@@ -1,6 +1,7 @@
 package com.bardaghji.erpmigration.adapter.erp.ecc;
 
 import com.bardaghji.erpmigration.adapter.domain.UnmappableOrderException;
+import com.bardaghji.erpmigration.adapter.mapping.UomTestData;
 import com.bardaghji.erpmigration.canonical.CanonicalOrder;
 import com.bardaghji.erpmigration.canonical.CanonicalOrderItem;
 import com.bardaghji.erpmigration.canonical.OrderStatus;
@@ -21,7 +22,7 @@ class EccOrderMapperTest {
     private static final EccSalesOrderItem LINE_10 = new EccSalesOrderItem("000010", "MAT-001", "2.000", "EA");
     private static final EccSalesOrderItem LINE_20 = new EccSalesOrderItem("000020", "MAT-002", "3.000", "EA");
 
-    private final EccOrderMapper mapper = new EccOrderMapper();
+    private final EccOrderMapper mapper = new EccOrderMapper(UomTestData.units());
 
     private static EccSalesOrder order(String audat, String gbstk, List<EccSalesOrderItem> items) {
         return new EccSalesOrder("0004500123", "0000100123", audat, "50.00", "EUR", gbstk, items);
