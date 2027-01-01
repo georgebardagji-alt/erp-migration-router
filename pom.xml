@@ -24,6 +24,7 @@
     <properties>
         <!-- The Spring Boot parent turns this into maven.compiler.release=25 and sets UTF-8 encoding -->
         <java.version>25</java.version>
+        <resilience4j.version>2.4.0</resilience4j.version>
     </properties>
 
     <modules>
@@ -38,11 +39,19 @@
     <dependencyManagement>
         <dependencies>
             <!-- Shared library: its version is declared once here, modules depend on it without a version.
-                 Resilience4j (P7) and ArchUnit (P13) are added here in their own phases. -->
+                 ArchUnit (P13) is added here in its own phase. -->
             <dependency>
                 <groupId>com.bardaghji</groupId>
                 <artifactId>canonical-model</artifactId>
                 <version>${project.version}</version>
+            </dependency>
+            <!-- Fixes the version of every Resilience4j module; Spring Boot does not manage them -->
+            <dependency>
+                <groupId>io.github.resilience4j</groupId>
+                <artifactId>resilience4j-bom</artifactId>
+                <version>${resilience4j.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
             </dependency>
         </dependencies>
     </dependencyManagement>

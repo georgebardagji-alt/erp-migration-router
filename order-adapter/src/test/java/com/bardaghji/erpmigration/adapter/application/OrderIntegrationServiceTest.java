@@ -5,12 +5,15 @@ import com.bardaghji.erpmigration.adapter.domain.OrderNotFoundException;
 import com.bardaghji.erpmigration.adapter.domain.RequestContext;
 import com.bardaghji.erpmigration.adapter.erp.ErpSourceAdapter;
 import com.bardaghji.erpmigration.adapter.persistence.ErpCallRecorder;
+import com.bardaghji.erpmigration.adapter.resilience.ResilientErpExecutor;
 import com.bardaghji.erpmigration.canonical.CanonicalOrder;
 import com.bardaghji.erpmigration.canonical.CanonicalOrderItem;
 import com.bardaghji.erpmigration.canonical.OrderStatus;
 import com.bardaghji.erpmigration.contract.CallMode;
 import com.bardaghji.erpmigration.contract.ErpSystem;
 import com.bardaghji.erpmigration.contract.MigrationPhase;
+import io.github.resilience4j.bulkhead.BulkheadRegistry;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -34,7 +37,9 @@ class OrderIntegrationServiceTest {
 
     private final ErpSourceAdapter adapter = mock(ErpSourceAdapter.class);
     private final ErpCallRecorder recorder = mock(ErpCallRecorder.class);
-    private final OrderIntegrationService service = new OrderIntegrationService(adapter, recorder);
+    private final ResilientErpExecutor executor =
+            new ResilientErpExecutor(CircuitBreakerRegistry.ofDefaults(), BulkheadRegistry.ofDefaults());
+    private final OrderIntegrationService service = new OrderIntegrationService(adapter, executor, recorder);
 
     @BeforeEach
     void setUp() {
