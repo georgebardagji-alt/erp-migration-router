@@ -26,4 +26,4 @@ management:
   endpoints:
     web:
       exposure:
-        include: health   # prometheus is added in P11
+        include: health,metrics   # internal network only; prometheus is added in P11

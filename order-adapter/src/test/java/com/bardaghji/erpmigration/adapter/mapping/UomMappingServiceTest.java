@@ -5,15 +5,18 @@ import com.bardaghji.erpmigration.adapter.persistence.UomMappingId;
 import com.bardaghji.erpmigration.adapter.persistence.UomMappingRepository;
 import com.bardaghji.erpmigration.contract.ErpSystem;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.CannotCreateTransactionException;
 
 import java.time.Duration;
 import java.util.concurrent.atomic.AtomicLong;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class UomMappingServiceTest {
 
@@ -55,6 +58,24 @@ class UomMappingServiceTest {
         UomTestData.row(repository, ErpSystem.S4, "KAR", "CT");
 
         assertThat(toCanonical("KAR")).isEqualTo("CT");
+    }
+
+    @Test
+    void usesTheLastKnownUnit_whenTheDatabaseIsDown() {
+        UomTestData.row(repository, ErpSystem.S4, "ST", "EA");
+        toCanonical("ST");
+
+        when(repository.findById(any())).thenThrow(new CannotCreateTransactionException("no connection"));
+        clock.addAndGet(Duration.ofSeconds(61).toNanos());
+
+        assertThat(toCanonical("ST")).isEqualTo("EA");
+    }
+
+    @Test
+    void failsWhenTheDatabaseIsDownAndTheUnitWasNeverRead() {
+        when(repository.findById(any())).thenThrow(new CannotCreateTransactionException("no connection"));
+
+        assertThatThrownBy(() -> toCanonical("ST")).isInstanceOf(CannotCreateTransactionException.class);
     }
 
     private String toCanonical(String unit) {
