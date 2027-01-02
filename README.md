@@ -18,8 +18,8 @@ each cutover.
 
 ## Build
 
-Requires JDK 25, Maven 3.9+ (or the Maven Wrapper) and a running Docker: the `order-adapter` tests start a
-real MySQL with Testcontainers.
+Requires JDK 25, Maven 3.9+ (or the Maven Wrapper) and a running Docker: the `order-adapter` and
+`reconciliation-service` tests start a real MySQL with Testcontainers.
 
 ```bash
 ./mvnw clean package          # builds all modules
@@ -37,6 +37,7 @@ mkcert -cert-file gateway/certs/localhost.pem -key-file gateway/certs/localhost-
 docker compose up --build -d
 ./scripts/check-auth.sh                    # which tokens the gateway accepts and refuses
 ./scripts/check-routing.sh                 # one order per migration phase
+./scripts/check-reconciliation.sh          # 40 shadowed orders and the verdict (1 minute)
 ./scripts/cutover.sh BE01 CUTOVER          # move a warehouse to S/4; SHADOW rolls it back
 ```
 
@@ -54,6 +55,18 @@ curl -k https://localhost:8443/api/v1/warehouses/BE01/orders/4500123 -H "Authori
 |---|---|---|
 | `wms-client` | `orders.read` | Orders |
 | `ops-client` | `reconciliation.read` | Reconciliation results |
+
+## Is a warehouse ready for S/4?
+
+```bash
+TOKEN=$(./scripts/get-token.sh ops-client)
+curl -k "https://localhost:8443/api/v1/reconciliation/readiness?warehouse=BE01" -H "Authorization: Bearer $TOKEN"
+curl -k "https://localhost:8443/api/v1/reconciliation/results?warehouse=BE01&status=MISMATCH" -H "Authorization: Bearer $TOKEN"
+```
+
+`READY` needs at least 500 **different** orders compared and a match rate of 99.5 % over the last 7 days. After a fix,
+add `&since=2027-01-01T20:00:00Z` to measure from the time of the fix. For a demo, start the stack with
+`RECONCILIATION_MIN_ORDERS=40`.
 
 ## Design documents
 

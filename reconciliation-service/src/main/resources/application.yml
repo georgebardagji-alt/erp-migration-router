@@ -1,6 +1,19 @@
 spring:
   application:
     name: reconciliation-service
+  datasource:
+    url: jdbc:mysql://mysql:3306/reconciliation?connectionTimeZone=UTC
+    username: recon_app            # owns this schema, read-only on integration; password in docker-compose.yml
+    hikari:
+      connection-timeout: 2000     # ms
+
+reconciliation:
+  batch-delay: 15s
+  grace-period: 30s                # the shadow call finishes on its own, after the WMS got its answer
+  batch-size: 200
+  cutover-criteria:
+    min-orders: 500
+    min-match-rate-pct: 99.5
 
 server:
   port: 8080   # every service listens on 8080 inside its container
@@ -9,4 +22,4 @@ management:
   endpoints:
     web:
       exposure:
-        include: health   # prometheus is added in P11
+        include: health,metrics   # internal network only; prometheus is added in P11

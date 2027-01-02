@@ -39,6 +39,18 @@ services:
       test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
       interval: 5s
       retries: 20
+  # Reads the erp_call table, which adapter-ecc creates when it starts
+  reconciliation-service:
+    build: { context: ., args: { MODULE: reconciliation-service } }
+    environment:
+      SPRING_DATASOURCE_PASSWORD: ${RECON_DB_PASSWORD}
+      RECONCILIATION_CUTOVER_CRITERIA_MIN_ORDERS: ${RECONCILIATION_MIN_ORDERS:-500}   # lower it for a demo
+    depends_on:
+      adapter-ecc: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 5s
+      retries: 20
   # Development mode (HTTP, embedded database): enough for a demo, not for production.
   # KC_HOSTNAME fixes the issuer written in the tokens, whichever network the request comes from.
   keycloak:
@@ -81,6 +93,7 @@ services:
       adapter-ecc: { condition: service_healthy }
       adapter-s4: { condition: service_healthy }
       auth-validator: { condition: service_healthy }
+      reconciliation-service: { condition: service_healthy }
   mysql:
     image: mysql:8.4
     environment:
